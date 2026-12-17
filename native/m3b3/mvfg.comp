@@ -2621,6 +2621,90 @@ bool head_fix(ivec2 o, vec2 r, ivec2 ri, vec3 G, out vec3 res)
     }
     return true;
 }
+/* Rear-of-car anti-ghosting guard for LSFG (runs in the lower-middle car zone skipped by LPZ's head_fix):
+ *  - Case A (stationary car body/bumper/plate bordered by fast road): if LSFG smears road pixels onto the car
+ *    (outside both real frames' local color box), restore the clean car pixel warped by its own small MV.
+ *  - Case B (fast disoccluded road behind/beside the bumper): if LSFG smears the stationary bumper/taillights onto
+ *    the road, warp Frame B by the road's own MV after verifying the sample is clean road (never the car). */
+bool car_rear_fix(ivec2 o, vec2 r, ivec2 ri, vec3 G, out vec3 res)
+{
+    res = G;
+    const ivec2 osz = imageSize(outImg);
+    if (o.x <= osz.x / 5 || o.x >= osz.x * 4 / 5 || o.y <= osz.y * 9 / 20)
+        return false;
+    const float e = float(pc.rw) / 2304.0;
+    const vec2 m0 = gmv(ri);
+    const float spd0 = length(m0);
+    const float d00 = gdepth(ri);
+    const vec2 OS = vec2(osz), RL = vec2(float(pc.rw) - 1.0, float(pc.rh) - 1.0);
+
+    // Case A: pixel is on the screen-stationary car body/bumper/plate
+    if (spd0 < 4.5 && d00 > 1e-5)
+    {
+        bool nearFastRoad = false;
+        for (int j = 0; j < 8 && !nearFastRoad; ++j)
+        {
+            const float an = float(j) * 0.785398;
+            const float rj = ((j & 1) == 0 ? 10.0 : 22.0) * e;
+            const ivec2 q = ri + ivec2(round(vec2(cos(an), sin(an)) * rj));
+            const float dq = gdepth(q);
+            if (length(gmv(q)) > 10.0 || dq < d00 * 0.85)
+                nearFastRoad = true;
+        }
+        if (!nearFastRoad)
+            return false;
+        if (in_box(frameB, vec2(o), G) || in_box(frameA, vec2(o), G))
+            return false;
+        const vec2 cr = r - m0 * (1.0 - pc.t);
+        const vec2 co = (cr + 0.5) * pc.s - 0.5;
+        if (any(lessThan(co, vec2(1.0))) || any(greaterThanEqual(co, OS - 2.0)) || uimark(true, co))
+            return false;
+        const bool hasPrev = tags.tag[slot_of(pc.seq - 1u)] == pc.seq - 1u && gdepth_a(ri) >= d00 * 0.85;
+        const vec3 cs = s4k(frameB, co);
+        if (hasPrev)
+        {
+            const vec2 pr = r + m0 * pc.t;
+            const vec2 po = (pr + 0.5) * pc.s - 0.5;
+            if (all(greaterThanEqual(po, vec2(1.0))) && all(lessThan(po, OS - 2.0)) && !uimark(false, po))
+            {
+                const vec3 ps = s4k(frameA, po);
+                res = mix(ps, cs, pc.t);
+                return true;
+            }
+        }
+        res = cs;
+        return true;
+    }
+
+    // Case B: pixel is on fast-moving road disoccluded behind/beside the stationary car
+    if (spd0 > 8.0 && d00 > 1e-5)
+    {
+        bool nearCar = false;
+        for (int j = 0; j < 8 && !nearCar; ++j)
+        {
+            const float an = float(j) * 0.785398;
+            const float rj = ((j & 1) == 0 ? 10.0 : 24.0) * e;
+            const ivec2 q = ri + ivec2(round(vec2(cos(an), sin(an)) * rj));
+            if (length(gmv(q)) < 4.0 && gdepth(q) > d00 * 1.04)
+                nearCar = true;
+        }
+        if (!nearCar)
+            return false;
+        const vec2 cr = r - m0 * (1.0 - pc.t);
+        const vec2 co = (cr + 0.5) * pc.s - 0.5;
+        if (any(lessThan(cr, vec2(0.0))) || any(greaterThanEqual(cr, RL)) ||
+            any(lessThan(co, vec2(1.0))) || any(greaterThanEqual(co, OS - 2.0)) || uimark(true, co))
+            return false;
+        const ivec2 ci = clamp(ivec2(round(cr)), ivec2(0), ivec2(int(pc.rw) - 1, int(pc.rh) - 1));
+        if (length(gmv(ci) - m0) > 2.0 + 0.15 * spd0)
+            return false;
+        if (in_box(frameB, co, G))
+            return false;
+        res = s4k(frameB, co);
+        return true;
+    }
+    return false;
+}
 void main()
 {
     /* only a fresh slot: frame j's own motion and depth (not a menu's left-over motion, not a camera cut) */
@@ -2734,6 +2818,13 @@ void main()
      * compass bar (its letters and its line are see-through) is left to the generator; so is any opaque UI, by the
      * game's alpha (below, 8-bit buffers) - the minimap's panel and the markers on its rim are that, so the player
      * standing behind the minimap is still drawn right up to it. */
+    /* Exact UI mask restoration for LSFG: replace ghosted HUD/minimap/compass pixels with the nearer real frame */
+    if (gmasks_on() && gmask(pc.t < 0.5 ? pc.seq - 1u : pc.seq, o))
+    {
+        const vec4 uiPx = gunpack(pc.t < 0.5 ? texelFetch(frameA, clamp(o, ivec2(0), osz - 1), 0) : texelFetch(frameB, clamp(o, ivec2(0), osz - 1), 0));
+        imageStore(outImg, o, genc(uiPx.rgb, uiPx.a));
+        return;
+    }
     if (o.x >= 1320 && o.x < 2520 && o.y >= 30 && o.y < 170)
         return;
     const vec2 r = (vec2(o) + 0.5) / pc.s - 0.5; /* render coordinates */
@@ -2747,10 +2838,15 @@ void main()
     vec3 her;
     const float a = her_part(r, ri, her);
     vec3 G = mix(gen.rgb, her, a);
-    /* LSFG: the head fix on her outline (part her) and around her - after the silhouette */
+    /* LSFG: the head fix on her outline (part her) and around her, plus rear-of-car anti-ghosting guard */
     vec3 fixed_;
-    if ((pc.hud_mask & GUARD_HEADFIX) != 0u && a < 0.999 && head_fix(o, r, ri, G, fixed_))
-        G = fixed_;
+    if ((pc.hud_mask & GUARD_HEADFIX) != 0u && a < 0.999)
+    {
+        if (head_fix(o, r, ri, G, fixed_))
+            G = fixed_;
+        else if (car_rear_fix(o, r, ri, G, fixed_))
+            G = fixed_;
+    }
     if (a > 0.0 || G != gen.rgb)
         imageStore(outImg, o, genc(G, gen.a));
 }
