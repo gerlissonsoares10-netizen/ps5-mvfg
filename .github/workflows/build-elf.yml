@@ -1,0 +1,46 @@
+name: Build PS5 MVFG ELF
+
+on:
+  workflow_dispatch:
+    inputs:
+      ps5_base:
+        description: 'Gerar versão para PS5 Base (SF_POOL_BYTES=0)?'
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar LLVM 18 e ferramentas SPIR-V
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18 zlib1g-dev curl unzip git glslang-tools spirv-tools
+          mkdir -p "$HOME/.local/bin"
+          for t in clang clang++ ld.lld llvm-objcopy llvm-ar llvm-nm llvm-readelf; do
+            ln -sf "/usr/bin/${t}-18" "$HOME/.local/bin/${t}"
+          done
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Clonar PS5SX2
+        run: git clone --depth 1 https://github.com/Swordpdf/PS5SX2.git toolchain/PS5SX2
+
+      - name: Recompilar shaders FSR3 + MVFG e gerar ELF
+        run: |
+          bash native/m3b3/fsr3/gen_fsr3_spv_h.sh
+          bash toolchain/setup.sh
+          bash toolchain/build-all.sh
+
+      - name: Gerar variante PS5 Base (se selecionado)
+        if: ${{ inputs.ps5_base }}
+        run: |
+          SF_POOL_BYTES=0 TESTER=1 VARIANT=120 bash native/one/build.sh
+
+      - name: Publicar ELF para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps5-mvfg-v0.10-car-antighost-elf
+          path: native/one/ps5-fg-tester.elf
