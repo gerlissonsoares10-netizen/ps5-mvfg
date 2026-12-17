@@ -2512,7 +2512,7 @@ float her_part(vec2 r, ivec2 ri, out vec3 her)
 const uint GUARD_HEADFIX = 1u << 14;
 bool in_box(sampler2D s, vec2 p, vec3 G)
 {
-    const float TOL = 0.025;
+    const float TOL = 0.045;
     vec3 mn = vec3(1.0), mx = vec3(0.0);
     for (int j = 0; j < 9; ++j)
     {
@@ -2803,7 +2803,7 @@ void main()
                 if (gdepth(q) >= lim && length(gmv(q) - bm) <= tolm)
                     n++;
             }
-            rec = gpack(bm, ok, smoothstep(2.0, 4.0, float(n)));
+            rec = gpack(bm, ok, smoothstep(3.0, 6.0, float(n)));
         }
         keys.k[GUARD_P + uint(q0.y) * RW + uint(q0.x)] = rec;
         return;
@@ -2845,8 +2845,6 @@ void main()
     if ((pc.hud_mask & GUARD_HEADFIX) != 0u && a < 0.999)
     {
         if (head_fix(o, r, ri, G, fixed_))
-            G = fixed_;
-        else if (car_rear_fix(o, r, ri, G, fixed_))
             G = fixed_;
     }
     if (a > 0.0 || G != gen.rgb)
