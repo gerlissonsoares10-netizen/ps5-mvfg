@@ -354,6 +354,25 @@ float max_cardinal_curr(ivec2 rm, float nCenter, ivec2 hiM)
     return max(nCenter, max(max(nR, nL), max(nD, nU)));
 }
 
+// Near-field 4-diagonal depth max (completes 8-neighbor halo rejection around turning car corners/bumpers)
+float max_diag_prev(ivec2 rm, float nBase, ivec2 hiM)
+{
+    float n0 = texelFetch(dmPrev, clamp(rm + ivec2( 1,  1), ivec2(0), hiM), 0).z;
+    float n1 = texelFetch(dmPrev, clamp(rm + ivec2(-1,  1), ivec2(0), hiM), 0).z;
+    float n2 = texelFetch(dmPrev, clamp(rm + ivec2( 1, -1), ivec2(0), hiM), 0).z;
+    float n3 = texelFetch(dmPrev, clamp(rm + ivec2(-1, -1), ivec2(0), hiM), 0).z;
+    return max(nBase, max(max(n0, n1), max(n2, n3)));
+}
+
+float max_diag_curr(ivec2 rm, float nBase, ivec2 hiM)
+{
+    float n0 = texelFetch(dmCurr, clamp(rm + ivec2( 1,  1), ivec2(0), hiM), 0).z;
+    float n1 = texelFetch(dmCurr, clamp(rm + ivec2(-1,  1), ivec2(0), hiM), 0).z;
+    float n2 = texelFetch(dmCurr, clamp(rm + ivec2( 1, -1), ivec2(0), hiM), 0).z;
+    float n3 = texelFetch(dmCurr, clamp(rm + ivec2(-1, -1), ivec2(0), hiM), 0).z;
+    return max(nBase, max(max(n0, n1), max(n2, n3)));
+}
+
 /* 2026-12-03, bit 17 (/data/ps5-fg-fsr3-shadowmove, fsr3.inc): a screen-stationary shadow (the player's car's) on
  * moving ground. The shadow branches below held such a pixel at the real frame - the road behind and under the car at
  * 30 fps (captures fgcap-20261203-dbg / -dbg2: branches 7 / 9 right behind the car), because a warped sample carries
@@ -909,9 +928,27 @@ void main()
                 velRejA = true;
             }
         }
+        // Rear-of-car neighbor velocity rejection on Frame A: reject road samples adjacent to stationary car bumper/exhaust
+        if (car_road() && !velRejA && !mvCorruptPrv && zP < 20.0 && m2 > 64.0 && o.y > int(pc.h) * 2 / 5 &&
+            dot(dmA0.xy, mRef) > 0.25 * r2)
+        {
+            bool carNbrA = false;
+            for (int k = 0; k < 4 && !carNbrA; ++k)
+            {
+                const ivec2 dk = ivec2(k == 0 ? 1 : (k == 1 ? -1 : 0), k == 2 ? 1 : (k == 3 ? -1 : 0));
+                carNbrA = dot(texelFetch(dmPrev, clamp(ra + dk, ivec2(0), hiM), 0).xy, mRef) < 0.20 * r2;
+            }
+            if (carNbrA)
+            {
+                visA = false;
+                velRejA = true;
+            }
+        }
         if (visA && zP > 3.0)
         {
             float nMaxA = max_cardinal_prev(ra, dmA.z, hiM);
+            if (zP < 25.0 && m2 > 16.0)
+                nMaxA = max_diag_prev(ra, nMaxA, hiM);
             haloA = to_z(nMaxA) <= zP * 0.88 - 0.08;
         }
     }
@@ -926,18 +963,39 @@ void main()
         float zBf = to_z(dmB.w);
         bool skyCompatB = (zP > 150.0 && zBf > 150.0 && zBn > 100.0);
         visB = (zBn > zP * 0.92 - 0.08) && ((zBn < zP * 1.42 + 1.6) || skyCompatB);
-        /* TEST 5S (PR #145, car_road()): B's sample on the screen-stationary car while o moves with the road - the same
-         * velocity check as A's; it drew a dark line of the bumper's underside on the road under it */
+        /* TEST 5S (PR #145, car_road()): B's sample on the screen-stationary car while o moves with the road - also set
+         * mvRejB so the last-resort branch never resurrects a bumper-underside sample onto the road */
         if (car_road() && m2 > 64.0 && dot(dmB0.xy, mGame) > 0.25 * m2 && dot(dmB.xy, mGame) < 0.20 * m2)
+        {
             visB = false;
+            mvRejB = true;
+        }
         if (fill_fix() && visB && m2 > 16.0 && length(dmB.xy - mGame) > 0.25 * sqrt(m2) + 6.0)
         {
             visB = false;
             mvRejB = true;
         }
+        // Rear-of-car neighbor velocity rejection on Frame B: keep bumper/diffuser edges off disoccluded road
+        if (car_road() && visB && zP < 20.0 && m2 > 64.0 && o.y > int(pc.h) * 2 / 5 &&
+            dot(dmB0.xy, mGame) > 0.25 * m2)
+        {
+            bool carNbrB = false;
+            for (int k = 0; k < 4 && !carNbrB; ++k)
+            {
+                const ivec2 dk = ivec2(k == 0 ? 1 : (k == 1 ? -1 : 0), k == 2 ? 1 : (k == 3 ? -1 : 0));
+                carNbrB = dot(texelFetch(dmCurr, clamp(rb + dk, ivec2(0), hiM), 0).xy, mGame) < 0.20 * m2;
+            }
+            if (carNbrB)
+            {
+                visB = false;
+                mvRejB = true;
+            }
+        }
         if (visB && zP > 3.0)
         {
             float nMaxB = max_cardinal_curr(rb, dmB.z, hiM);
+            if (zP < 25.0 && m2 > 16.0)
+                nMaxB = max_diag_curr(rb, nMaxB, hiM);
             haloB = to_z(nMaxB) <= zP * 0.88 - 0.08;
         }
     }
@@ -1182,7 +1240,9 @@ void main()
             // only fuse OF when the surface is depth-continuous at o, qAof, and qBof (or pure sky > 500 m).
             float zSpread0 = max(to_z(dmA0.w), to_z(dmB0.w));
             bool silhouette0 = (zP < 400.0) && (zSpread0 > zP * 1.30 + 1.5);
-            if ((pc.flags & 256u) == 0u && !silhouette0 && dw > blendThr + 6.0 && zP > 10.0)
+            bool inCarCorridor = (o.y > int(pc.h) * 2 / 5 && abs(o.x - int(pc.w) / 2) < 1100);
+            float ofMinZ = inCarCorridor ? 18.0 : 10.0;
+            if ((pc.flags & 256u) == 0u && !silhouette0 && dw > blendThr + 6.0 && zP > ofMinZ)
             {
                 vec2 mOF = textureLod(ofField, clamp(c * invFsz, vec2(0.002), vec2(0.998)), 0.0).xy * 8.0;
                 if (dot(mOF, mOF) > 1.0 && length(mOF - mGame) > 3.0)
@@ -1222,9 +1282,12 @@ void main()
             }
             if (!usedOF)
             {
-                // Smooth confidence ramp from linear interpolation (dw <= blendThr) to nearer-frame snap (dw >= snapThr):
-                // prevents harsh 40 Hz strobing on backlit foliage/horizon shimmer while keeping lights/markers ghost-free!
-                float k = clamp((dw - blendThr) * (1.0 / (snapThr - blendThr)), 0.0, 1.0);
+                // Smooth confidence ramp from linear interpolation to nearer-frame snap; tighter in near-field
+                // high-speed car/road zone to cut double-image trails on taillights, plates, and bumper shadows
+                bool nearCarZone = (zP < 20.0 && m2 > 36.0 && o.y > int(pc.h) * 2 / 5);
+                float rBlend = nearCarZone ? (is_10bit() ? 14.0 : 18.0) : blendThr;
+                float rSnap  = nearCarZone ? (is_10bit() ? 30.0 : 38.0) : snapThr;
+                float k = clamp((dw - rBlend) * (1.0 / (rSnap - rBlend)), 0.0, 1.0);
                 float wB = mix(t, (t < 0.5) ? 0.0 : 1.0, k);
                 outRgb = mix(cA, cB, wB);
                 dbg = 5;
