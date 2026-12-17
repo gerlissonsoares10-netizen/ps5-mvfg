@@ -2512,7 +2512,7 @@ float her_part(vec2 r, ivec2 ri, out vec3 her)
 const uint GUARD_HEADFIX = 1u << 14;
 bool in_box(sampler2D s, vec2 p, vec3 G)
 {
-    const float TOL = 0.045;
+    const float TOL = 0.025;
     vec3 mn = vec3(1.0), mx = vec3(0.0);
     for (int j = 0; j < 9; ++j)
     {
@@ -2648,7 +2648,7 @@ bool car_rear_fix(ivec2 o, vec2 r, ivec2 ri, vec3 G, out vec3 res)
             const float rj = ((j & 1) == 0 ? 10.0 : 22.0) * e;
             const ivec2 q = ri + ivec2(round(vec2(cos(an), sin(an)) * rj));
             const float dq = gdepth(q);
-            if (length(gmv(q)) > 10.0 || dq < d00 * 0.85)
+            if (length(gmv(q)) > 14.0 || dq < d00 * 0.80)
                 nearFastRoad = true;
         }
         if (!nearFastRoad)
@@ -2668,7 +2668,7 @@ bool car_rear_fix(ivec2 o, vec2 r, ivec2 ri, vec3 G, out vec3 res)
             if (all(greaterThanEqual(po, vec2(1.0))) && all(lessThan(po, OS - 2.0)) && !uimark(false, po))
             {
                 const vec3 ps = s4k(frameA, po);
-                res = mix(ps, cs, pc.t);
+                res = pc.t < 0.5 ? ps : cs;
                 return true;
             }
         }
@@ -2677,7 +2677,7 @@ bool car_rear_fix(ivec2 o, vec2 r, ivec2 ri, vec3 G, out vec3 res)
     }
 
     // Case B: pixel is on fast-moving road disoccluded behind/beside the stationary car
-    if (spd0 > 8.0 && d00 > 1e-5)
+    if (spd0 > 12.0 && d00 > 1e-5)
     {
         bool nearCar = false;
         for (int j = 0; j < 8 && !nearCar; ++j)
@@ -2685,7 +2685,7 @@ bool car_rear_fix(ivec2 o, vec2 r, ivec2 ri, vec3 G, out vec3 res)
             const float an = float(j) * 0.785398;
             const float rj = ((j & 1) == 0 ? 10.0 : 24.0) * e;
             const ivec2 q = ri + ivec2(round(vec2(cos(an), sin(an)) * rj));
-            if (length(gmv(q)) < 4.0 && gdepth(q) > d00 * 1.04)
+            if (length(gmv(q)) < 3.5 && gdepth(q) > d00 * 1.12)
                 nearCar = true;
         }
         if (!nearCar)
@@ -2696,7 +2696,9 @@ bool car_rear_fix(ivec2 o, vec2 r, ivec2 ri, vec3 G, out vec3 res)
             any(lessThan(co, vec2(1.0))) || any(greaterThanEqual(co, OS - 2.0)) || uimark(true, co))
             return false;
         const ivec2 ci = clamp(ivec2(round(cr)), ivec2(0), ivec2(int(pc.rw) - 1, int(pc.rh) - 1));
-        if (length(gmv(ci) - m0) > 2.0 + 0.15 * spd0)
+        if (length(gmv(ci) - m0) > 1.5 + 0.12 * spd0)
+            return false;
+        if (abs(gdepth(ci) - d00) > d00 * 0.15)
             return false;
         if (in_box(frameB, co, G))
             return false;
@@ -2764,8 +2766,8 @@ void main()
         ivec2 bq = q0;
         for (int j = 0; j < 9; ++j)
         {
-            const ivec2 q = q0 + (j == 0 ? ivec2(0) : j < 5 ? ivec2(j == 1 ? 3 : j == 2 ? -3 : 0, j == 3 ? 3 : j == 4 ? -3 : 0)
-                                                         : ivec2((j & 1) == 1 ? 7 : -7, j < 7 ? 7 : -7));
+            const ivec2 q = q0 + (j == 0 ? ivec2(0) : j < 5 ? ivec2(j == 1 ? 1 : j == 2 ? -1 : 0, j == 3 ? 1 : j == 4 ? -1 : 0)
+                                                         : ivec2((j & 1) == 1 ? 3 : -3, j < 7 ? 3 : -3));
             const float dq = gdepth(q);
             if (dq > bd)
             {
@@ -2801,7 +2803,7 @@ void main()
                 if (gdepth(q) >= lim && length(gmv(q) - bm) <= tolm)
                     n++;
             }
-            rec = gpack(bm, ok, smoothstep(3.0, 6.0, float(n)));
+            rec = gpack(bm, ok, smoothstep(4.5, 6.5, float(n)));
         }
         keys.k[GUARD_P + uint(q0.y) * RW + uint(q0.x)] = rec;
         return;
