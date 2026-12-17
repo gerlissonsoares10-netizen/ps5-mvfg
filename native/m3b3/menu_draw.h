@@ -168,38 +168,38 @@ enum
     UPS_COUNT
 };
 #define MD_UPS_PICK 2
-static const char *const MD_UPS_NAMES[UPS_COUNT] = {"OFF", "GAME TAA", "PSSR"};
+static const char *const MD_UPS_NAMES[UPS_COUNT] = {"OFF", "TAA JOGO", "PSSR"};
 static const char *const MD_UPS_HELP[UPS_COUNT] = {
-    "The game’s upscaler as shipped, nothing changed in it.\nEach launch starts here unless Keep after restart is ON.",
-    "The game’s own TAA upscales from the render resolution\nbelow, until the game closes. OFF: native at once.",
-    "PSSR, kept on this PS5 Pro (/data/ps5-fg/switches/keep-pssr).\nShown only: it cannot be changed here."};
+    "Upscaler padrao do jogo, sem alteracoes.\nInicia aqui a menos que Manter ao reiniciar esteja ON.",
+    "O TAA do jogo faz upscale da resolucao abaixo\nate fechar o jogo. OFF: volta ao nativo na hora.",
+    "PSSR mantido neste PS5 Pro (keep-pssr).\nApenas exibicao: nao pode ser alterado aqui."};
 /* a Pro's Upscaler row (IT_TAAMODE shown as "Upscaler"): PSSR 35%, PSSR 50%, GAME TAA or PSSR NATIVE (TEST 5I), changed
  * at the next launch; [picked][running now] */
 static const char *const MD_UPS_PRO_NEXT_HELP[4][4] = {
-    {nullptr, "PSSR 35% at the next launch: restart the game to apply.\nPSSR 50% runs until then.",
-     "PSSR 35% at the next launch: restart the game to apply.\nGAME TAA runs until then.",
-     "PSSR 35% at the next launch: restart the game to apply.\nPSSR NATIVE runs until then."},
-    {"PSSR 50% at the next launch: restart the game to apply.\nPSSR 35% runs until then.", nullptr,
-     "PSSR 50% at the next launch: restart the game to apply.\nGAME TAA runs until then.",
-     "PSSR 50% at the next launch: restart the game to apply.\nPSSR NATIVE runs until then."},
-    {"GAME TAA at the next launch: restart the game to apply.\nPSSR 35% runs until then.",
-     "GAME TAA at the next launch: restart the game to apply.\nPSSR 50% runs until then.", nullptr,
-     "GAME TAA at the next launch: restart the game to apply.\nPSSR NATIVE runs until then."},
-    {"PSSR NATIVE at the next launch: restart the game to apply.\nPSSR 35% runs until then.",
-     "PSSR NATIVE at the next launch: restart the game to apply.\nPSSR 50% runs until then.",
-     "PSSR NATIVE at the next launch: restart the game to apply.\nGAME TAA runs until then.", nullptr}};
+    {nullptr, "PSSR 35% ao reiniciar o jogo.\nPSSR 50% continua ativo ate la.",
+     "PSSR 35% ao reiniciar o jogo.\nTAA JOGO continua ativo ate la.",
+     "PSSR 35% ao reiniciar o jogo.\nPSSR NATIVO continua ativo ate la."},
+    {"PSSR 50% ao reiniciar o jogo.\nPSSR 35% continua ativo ate la.", nullptr,
+     "PSSR 50% ao reiniciar o jogo.\nTAA JOGO continua ativo ate la.",
+     "PSSR 50% ao reiniciar o jogo.\nPSSR NATIVO continua ativo ate la."},
+    {"TAA JOGO ao reiniciar o jogo.\nPSSR 35% continua ativo ate la.",
+     "TAA JOGO ao reiniciar o jogo.\nPSSR 50% continua ativo ate la.", nullptr,
+     "TAA JOGO ao reiniciar o jogo.\nPSSR NATIVO continua ativo ate la."},
+    {"PSSR NATIVO ao reiniciar o jogo.\nPSSR 35% continua ativo ate la.",
+     "PSSR NATIVO ao reiniciar o jogo.\nPSSR 50% continua ativo ate la.",
+     "PSSR NATIVO ao reiniciar o jogo.\nTAA JOGO continua ativo ate la.", nullptr}};
 /* the Render resolution row while a Pro runs PSSR (35 % / 50 %) */
 static const char *const MD_RENDER_PSSR_PRO_HELP =
-    "PSSR 35% renders at its own 1344x756. Pick GAME TAA\nabove (next launch) to change the render resolution.";
+    "PSSR 35% renderiza em 1344x756. Escolha TAA JOGO\nacima (ao reiniciar) para mudar a resolucao.";
 static const char *const MD_RENDER_PSSR50_PRO_HELP =
-    "PSSR 50% renders at its own 1920x1080. Pick GAME TAA\nabove (next launch) to change the render resolution.";
+    "PSSR 50% renderiza em 1920x1080. Escolha TAA JOGO\nacima (ao reiniciar) para mudar a resolucao.";
 static const char *const MD_RENDER_PSSRNAT_PRO_HELP =
-    "PSSR NATIVE renders at the game’s own size. Pick GAME TAA\nabove (next launch) to change the render resolution.";
+    "PSSR NATIVO renderiza no tamanho do jogo. Escolha\nTAA JOGO acima (ao reiniciar) para mudar a resolucao.";
 /* OFF picked while a lower render runs and the game's reset did not take the launch render back */
 static const char *const MD_UPS_STUCK_HELP =
-    "OFF at the next launch: the render could not go back\nwhile the game runs. Restart the game to apply.";
+    "OFF ao reiniciar: nao deu para voltar ao nativo\ncom o jogo aberto. Reinicie o jogo para aplicar.";
 static const char *const MD_RENDER_OFF_HELP =
-    "Upscaler OFF: the game renders as it launched. Pick\nGAME TAA above to change the render resolution.";
+    "Upscaler OFF: o jogo renderiza como iniciou.\nEscolha TAA JOGO acima para mudar a resolucao.";
 #define MD_PAGES 5     /* 0 main, 1 tuning, 2 game patches, 3 your XML patches, 4 upscaling */
 #define MD_MAX_ITEMS 9 /* rows on a page, at most (game patches) */
 #define MD_MAX_VALS 16
@@ -214,109 +214,109 @@ struct md_item
 };
 static const char *const MD_GEN_NAMES[3] = {"MOTION", "LSFG", "FSR3"};
 static const md_item MD_IT[IT_COUNT] = {
-    {"★", "Preset", 0, {}, ""}, /* values and help from md_state: the built-in presets and the players' own */
-    {"⚡", "Mode", 5, {"40→120", "60→120", "30→60", "UNLOCKED", "OFF", "OTHER"}, ""}, /* help: MD_MODE_HELP */
-    {"✦", "Generator", G6_FSR3 ? 3 : 2, {"MOTION", "LSFG", "FSR3"}, ""},  /* help: MD_GEN_HELP */
-    {"◈", "Sharpness", 4, {"OFF", "LOW", "MED", "HIGH"},
-     "FidelityFX RCAS sharpening on real & generated frames.\nSkips HUD elements. Applies at once (SDR + HDR)."},
-    {"☀", "Color & contrast", 4, {"OFF", "SUBTLE", "VIVID", "CINEMA"},
-     "Vibrance & highlight-safe contrast in the RCAS pass.\nApplies at once (SDR + HDR; free when RCAS is on)."},
-    {"☰", "Tuning", 0, {}, "The HUD, Anti-Lag, scene changes, character guard, LSFG\nsettings - and saving your own preset."},
-    {"⚙", "Game patches", 0, {}, "Overlay, blur, shadows, intro, weather, view, auto-launch\nand your own XML patches: no PS Patch System needed."},
-    {"▣", "HUD", 3, {"DETECT", "ALWAYS", "SOFT", "OTHER"}, ""}, /* help: MD_HUD_HELP */
-    {"▦", "UI masks", 3, {"ON", "OFF", "SHOW"},
-     "ON: the game’s own UI layer keeps all HUD and subtitles\nsharp. OFF: the HUD setting above. SHOW tints it."},
-    {"✂", "Scene changes", 2, {"REAL", "BLEND", "MIXED"},
-     "Menus, pauses and camera cuts: REAL shows the real\nframe, BLEND generates frames across them anyway."},
-    {"◉", "Character guard", 2, {"ON", "OFF"},
-     "The player from the real frame inside their outline:\nno ghosting around them. MOTION (SDR) and LSFG."},
-    {"≋", "LSFG flow scale", 4, {"AUTO", "50%", "75%", "100%"},
-     "LSFG’s optical-flow resolution: lower is faster.\nApplies at the next launch."},
-    {"☀", "LSFG in HDR", 2, {"OFF", "ON"}, "Lets LSFG run with HDR output.\nExperimental: tested on a base PS5 only."},
-    {"✚", "Save as preset", 0, {}, ""}, /* help from md_state */
-    {"▤", "Overlay", 4, {"OFF", "STATS", "GAME FPS", "BOTH"},
-     "STATS: fps, temperatures, clocks, fan, APU watts (at once).\nGAME FPS: the game’s own counter (next launch)."},
-    {"≈", "Motion blur", 2, {"ON", "OFF"}, "OFF (default): no blur smearing the generated frames.\nApplies at the next launch."},
-    {"⇥", "Skip intro logos", 2, {"OFF", "ON"},
-     "Skips the logo movie at startup (ZiZc3’s patch).\nApplies at the next launch."},
-    {"☀", "Dynamic weather", 2, {"OFF", "ON"},
-     "Rain, clouds & storms instead of always sunny.\nHSgod’s fix (experimental). At the next launch."},
-    {"▦", "Launch res.", 4, {"QUALITY 1440P", "BALANCED 1260P", "FAST 1188P", "PERF 1116P"},
-     "The game’s launch render resolution, upscaled to 4K:\nlower is faster (GPU headroom). At the next launch."},
+    {"★", "Predefinicao", 0, {}, ""}, /* values and help from md_state: the built-in presets and the players' own */
+    {"⚡", "Modo", 5, {"40→120", "60→120", "30→60", "LIVRE", "OFF", "OUTRO"}, ""}, /* help: MD_MODE_HELP */
+    {"✦", "Gerador", G6_FSR3 ? 3 : 2, {"MOTION", "LSFG", "FSR3"}, ""},  /* help: MD_GEN_HELP */
+    {"◈", "Nitidez", 4, {"OFF", "BAIXO", "MEDIO", "ALTO"},
+     "Nitidez RCAS em quadros reais e gerados.\nPula o HUD. Aplica na hora (SDR + HDR)."},
+    {"☀", "Cor e contraste", 4, {"OFF", "SUTIL", "VIVO", "CINEMA"},
+     "Vibrancia e contraste seguro no passe RCAS.\nAplica na hora (SDR + HDR; leve com RCAS ligado)."},
+    {"☰", "Ajustes", 0, {}, "HUD, Anti-Lag, cortes de cena, guarda do personagem,\nopcoes do LSFG e salvar sua predefinicao."},
+    {"⚙", "Patches do jogo", 0, {}, "Overlay, blur, sombras, intro, clima, campo de visao,\nauto-launch e seus patches XML."},
+    {"▣", "HUD", 3, {"DETECT", "SEMPRE", "SUAVE", "OUTRO"}, ""}, /* help: MD_HUD_HELP */
+    {"▦", "Mascaras de UI", 3, {"ON", "OFF", "VER"},
+     "ON: camada de UI mantem HUD e legendas nitidos.\nOFF: usa a opcao HUD acima. VER destaca a mascara."},
+    {"✂", "Cortes de cena", 2, {"REAL", "MISTUR", "MISTO"},
+     "Menus, pausas e cortes: REAL mostra o quadro real.\nMISTUR continua gerando quadros nos cortes."},
+    {"◉", "Guarda personagem", 2, {"ON", "OFF"},
+     "Mantem o jogador do quadro real dentro do contorno:\nmenos rastro ao redor. MOTION (SDR) e LSFG."},
+    {"≋", "Escala LSFG", 4, {"AUTO", "50%", "75%", "100%"},
+     "Resolucao do fluxo do LSFG: menor=leve, maior=limpo.\nAplica ao reiniciar o jogo."},
+    {"☀", "LSFG em HDR", 2, {"OFF", "ON"}, "Permite usar o LSFG com saida HDR.\nExperimental: testado apenas no PS5 base."},
+    {"✚", "Salvar preset", 0, {}, ""}, /* help from md_state */
+    {"▤", "Overlay", 4, {"OFF", "STATS", "FPS JOGO", "AMBOS"},
+     "STATS: fps, temp, clock, cooler, watts (na hora).\nFPS JOGO: contador do proprio jogo (ao reiniciar)."},
+    {"≈", "Motion blur", 2, {"ON", "OFF"}, "OFF (padrao): sem borrao nos quadros gerados.\nAplica ao reiniciar o jogo."},
+    {"⇥", "Pular intro", 2, {"OFF", "ON"},
+     "Pula os logos na abertura (patch de ZiZc3).\nAplica ao reiniciar o jogo."},
+    {"☀", "Clima dinamico", 2, {"OFF", "ON"},
+     "Chuva, nuvens e tempestades (nao so sol).\nFix de HSgod (experimental). Ao reiniciar o jogo."},
+    {"▦", "Res. inicial", 4, {"QUALID 1440P", "EQUIL 1260P", "RAPIDO 1188P", "PERF 1116P"},
+     "Resolucao interna inicial (upscale para 4K):\nmenor = mais folga na GPU. Ao reiniciar o jogo."},
     {"⚡", "Auto-launch", 2, {"ON", "OFF"},
-     "With the auto-launcher ELF. OFF: launches run without\nframe generation until it is started again."},
-    {"◈", "Your XML patches", 0, {},
-     "Your own patches in the PS Patch System's XML format,\nfrom /data/ps5-fg/patches/ or its xml_prospero folder."},
-    {"▦", "Output", 2, {"1440P", "4K"}, ""}, /* help: MD_OUT_HELP */
-    {"◷", "Render resolution", 3, {"1440P", "1080P", "720P"}, /* from the launch render down (md_page_set) */
-     "Below the output, the game’s TAA upscales: more fps, a\nsofter picture. Applies at once (a short hitch)."},
-    {"▦", "Upscaling", 0, {}, "The game’s upscaler, its output (1440p / 4K) and the\nresolution it renders at."},
+     "Com o ELF auto-launcher. OFF: jogos abrem sem\nframe generation ate ser reativado."},
+    {"◈", "Seus patches XML", 0, {},
+     "Seus patches XML do PS Patch System\nem /data/ps5-fg/patches/ ou xml_prospero."},
+    {"▦", "Saida", 2, {"1440P", "4K"}, ""}, /* help: MD_OUT_HELP */
+    {"◷", "Resolucao render", 3, {"1440P", "1080P", "720P"}, /* from the launch render down (md_page_set) */
+     "Abaixo da saida, o TAA faz upscale: mais fps,\nimagem mais suave. Aplica na hora (breve travada)."},
+    {"▦", "Upscaling", 0, {}, "Upscaler do jogo, resolucao de saida (1440p / 4K)\ne resolucao interna de renderizacao."},
     {"✦", "Upscaler", MD_UPS_PICK, {}, ""}, /* values and help: MD_UPS_NAMES / MD_UPS_HELP (md_page_set) */
     {"⚡", "Anti-Lag", 2, {"OFF", "ON"},
-     "Paces controller input just before GPU/frame deadlines\n(-11 to -20 ms latency, no FPS drop). Applies at once."},
-    {"✦", "Upscaler", 4, {"PSSR 35%", "PSSR 50%", "GAME TAA", "PSSR NATIVE"}, /* a Pro's Upscaler row (md_build_pages) */
-     "PSSR 35%: fastest. 50%: sharper. NATIVE: the game’s own\nsize, heaviest. GAME TAA: no foliage dots. Next launch."},
-    {"↻", "Keep after restart", 2, {"OFF", "ON"},
-     "ON: these picks come back each launch (one short hitch\nonce loaded)."},
-    {"◈", "Texture detail", 2, {"OFF", "AUTO"},
-     "The game’s own texture LOD bias. AUTO: textures as\nsharp as the render size allows. Applies at once."},
-    {"◉", "Field of view", 5, {"OFF", "110 %", "120 %", "130 %", "140 %"},
-     "Wider third-person view (ZiZc3’s VI-Patch FOV);\nfirst person as shipped. Applies at the next launch."},
-    {"☀", "Story Mode Weather Fix", 2, {"OFF", "ON"},
-     "The season follows the story chapter, not winter all\ngame (VI-Patch’s fix). Next launch; Dynamic weather off."},
-    {"▤", "Lighter shadows", 3, {"AUTO", "ON", "OFF"},
-     "Simpler shadows & fog: GPU time for frame generation.\nAUTO: on for a base PS5, off on a Pro. Next launch."},
-    {"◷", "Frame timing", 2, {"EARLY", "LATE"},
-     "EARLY: one frame less lag. LATE: a frame of buffer that\nsmooths dips. MOTION and FSR3. Applies at once."},
-    {"▤", "Frame time graph", 2, {"OFF", "ON"},
-     "The time between frames on screen, live, in the stats\noverlay’s place. A spike is a stutter. Applies at once."},
-    {"◈", "Graphics", 2, {"PS5", "PS5 PRO"}, ""}, /* help: MD_PROGFX_HELP (md_page_set) */
-    {"☰", "Graphics menu", 2, {"OFF", "ON"},
-     "The game’s hidden Graphics page as a first tab, MVFG,\nin its Settings menu. Experimental. Applies next launch."},
+     "Sincroniza o controle antes do limite do quadro\n(-11 a -20 ms de latencia, sem cair FPS). Na hora."},
+    {"✦", "Upscaler", 4, {"PSSR 35%", "PSSR 50%", "TAA JOGO", "PSSR NATIVO"}, /* a Pro's Upscaler row (md_build_pages) */
+     "PSSR 35%: leve. 50%: nitido. NATIVO: pesado.\nTAA JOGO: sem pontos na vegetacao. Ao reiniciar."},
+    {"↻", "Manter ao reiniciar", 2, {"OFF", "ON"},
+     "ON: mantem essas escolhas em cada abertura\n(uma breve travada ao carregar)."},
+    {"◈", "Detalhe textura", 2, {"OFF", "AUTO"},
+     "LOD de textura do jogo. AUTO: texturas o mais\nnitidas possivel para a resolucao. Aplica na hora."},
+    {"◉", "Campo de visao", 5, {"OFF", "110 %", "120 %", "130 %", "140 %"},
+     "Visao mais ampla em 3a pessoa (patch de ZiZc3);\n1a pessoa padrao. Aplica ao reiniciar o jogo."},
+    {"☀", "Clima Modo Historia", 2, {"OFF", "ON"},
+     "Estacao segue o capitulo (nao so inverno).\nAo reiniciar; desliga Clima dinamico."},
+    {"▤", "Sombras leves", 3, {"AUTO", "ON", "OFF"},
+     "Sombras e neblina mais leves (mais folga de GPU).\nAUTO: ON no PS5 base, OFF no Pro. Ao reiniciar."},
+    {"◷", "Tempo de quadro", 2, {"CEDO", "TARDE"},
+     "CEDO: 1 quadro menos atraso. TARDE: mais suave em\nquedas. MOTION e FSR3. Aplica na hora."},
+    {"▤", "Grafico frametime", 2, {"OFF", "ON"},
+     "Tempo entre quadros ao vivo no lugar do stats.\nPico = engasgo. Aplica na hora."},
+    {"◈", "Graficos", 2, {"PS5", "PS5 PRO"}, ""}, /* help: MD_PROGFX_HELP (md_page_set) */
+    {"☰", "Menu de graficos", 2, {"OFF", "ON"},
+     "Ativa a aba oculta MVFG nos Graficos do jogo.\nExperimental. Aplica ao reiniciar o jogo."},
 };
 /* the Graphics row (a Pro): [the value], with PSSR / with GAME TAA (V0.10 TEST 5I, owner: "we should also allow pro
  * graphics when on taa": the TAA patch without the PS5 preset's 22 places, native/one/patches.inc gp_pro_taa_skip) */
 static const char *const MD_PROGFX_HELP[2] = {
-    "The base PS5’s graphics settings with PSSR: the GPU\ntime frame generation needs at 40. Next launch.",
-    "The Pro’s own graphics settings (ray-traced shadows)\nwith PSSR: heavier, may dip below 40. Next launch."};
+    "Graficos do PS5 base com PSSR: libera GPU\npara rodar frame gen a 40 fps. Ao reiniciar.",
+    "Graficos do PS5 Pro (sombras RT) com PSSR:\nmais pesado, pode cair de 40 fps. Ao reiniciar."};
 static const char *const MD_PROGFX_TAA_HELP[2] = {
-    "The base PS5’s graphics settings with GAME TAA: the\nGPU time frame generation needs at 40. Next launch.",
-    "The Pro’s own graphics settings (ray-traced shadows)\nwith GAME TAA: heavier, may dip below 40. Next launch."};
+    "Graficos do PS5 base com TAA JOGO: libera GPU\npara rodar frame gen a 40 fps. Ao reiniciar.",
+    "Graficos do PS5 Pro (sombras RT) com TAA JOGO:\nmais pesado, pode cair de 40 fps. Ao reiniciar."};
 /* the Render resolution row's values, the highest first: the row starts at the one the game launched with */
 static const char *const MD_RENDER_VALS[3] = {"1440P", "1080P", "720P"};
 /* the help of the rows whose values differ most: one a value */
 static const char *const MD_MODE_HELP[6] = {
-    "40 real fps, 2 generated after each: 120 Hz output.\nA 120 Hz screen. Applies at once.",
-    "60 real fps, 1 generated after each: 120 Hz output. A\n120 Hz screen; dips in busy places. Applies at once.",
-    "30 real fps, 1 generated after each: 60 on screen.\nAt once on a 120 Hz output; else at the next launch.",
-    "No 30 fps cap and no frame generation: real frames\nonly, as fast as the game runs. Applies at once.",
-    "No frame generation: the game’s own 30 fps, real\nframes only. The frame rate: at the next launch.",
-    "Your /data switches make a mix no mode stands for.\nLeft / right picks a mode."};
+    "40 fps reais + 2 gerados: saida 120 Hz.\nRequer tela 120 Hz. Aplica na hora.",
+    "60 fps reais + 1 gerado: saida 120 Hz. Requer\ntela 120 Hz; pode cair em areas cheias. Na hora.",
+    "30 fps reais + 1 gerado: 60 fps na tela.\nNa hora em 120 Hz; senao ao reiniciar o jogo.",
+    "Sem limite de 30 fps e sem frame gen: apenas\nquadros reais no maximo do jogo. Aplica na hora.",
+    "Sem frame gen: 30 fps padrao do jogo, apenas\nquadros reais. FPS aplica ao reiniciar o jogo.",
+    "Seus arquivos em /data formam um modo misto.\nUse esquerda / direita para escolher um modo."};
 static const char *const MD_GEN_HELP[3] = {
-    "The game’s own motion vectors: the sharpest picture.\nThe character guard (Tuning) keeps the player clean.",
-    "Lossless Scaling’s frame generation: the cleanest HUD\nand menus. Its flow scale (Tuning) sets its cost.",
-    "AMD FidelityFX FSR 3.1 frame generation: sharp, and\nnative in HDR."};
+    "Vetores de movimento do jogo: imagem mais nitida.\nGuarda personagem (Ajustes) protege o jogador.",
+    "Lossless Scaling: HUD e menus mais limpos.\nEscala LSFG (Ajustes) controla qualidade/peso.",
+    "AMD FidelityFX FSR 3.1: nitido e nativo em HDR."};
 static const char *const MD_HUD_HELP[4] = {
-    "The minimap and HUD from the real frame while they\nare seen, their rectangles kept sharp.",
-    "The minimap and HUD boxes always from the real frame.\nBest in HDR, where seeing them is harder.",
-    "As DETECT, but the HUD rectangles are generated with\nthe rest instead of taken from the real frame.",
-    "ALWAYS with generated HUD rectangles (set in /data).\nLeft / right picks one of the three."};
+    "Minimapa e HUD do quadro real quando visiveis,\nmantendo suas bordas nitidas.",
+    "Minimapa e HUD sempre do quadro real.\nMelhor em HDR, onde detectar e mais dificil.",
+    "Igual DETECT, mas as caixas do HUD sao geradas\njunto com o resto da imagem.",
+    "SEMPRE com caixas de HUD geradas (via /data).\nEsquerda / direita escolhe uma das tres."};
 
 /* the Output row's help: [the value][the output the game runs at now: as chosen, or the other one]; live, through the
  * game's reset (upscale_live.inc) */
 static const char *const MD_OUT_HELP[2][2] = {
-    {"The game’s own 2560x1440, at the render size below.\nApplies at once (the game resets: a short hitch).",
-     "Back to 1440p at the game’s next reset (a moment).\nStays at 4K if the game cannot reset now."},
-    {"The game’s TAA upscales to 3840x2160 from 1080p or\n720p below. Applies at once. Costs GPU time.",
-     "4K at the game’s next reset (a moment). The render\ngoes to 1080p. Costs GPU time."}};
+    {"2560x1440 do jogo, no render abaixo.\nAplica na hora (breve travada ao resetar).",
+     "Volta para 1440p no proximo reset do jogo.\nFica em 4K se nao puder resetar agora."},
+    {"TAA faz upscale para 3840x2160 a partir de 1080p\nou 720p. Aplica na hora. Usa mais GPU.",
+     "4K no proximo reset do jogo. O render vai\npara 1080p. Usa mais GPU."}};
 /* the Output row greyed: Upscaler OFF */
 static const char *const MD_OUT_OFF_HELP =
-    "The game’s own 1440p, no upscaling.\nPick GAME TAA for 4K.";
+    "1440p padrao do jogo, sem upscaling.\nEscolha TAA JOGO para usar 4K.";
 /* ... the game did not launch at its own 1440p (a launch size set by hand), or its upscaler is not hooked */
 static const char *const MD_OUT_NOLIVE_HELP =
-    "4K output needs the game’s own 1440p launch:\nrestart the game (the menu set it back to 1440p).";
+    "Saida 4K precisa iniciar em 1440p:\nreinicie o jogo (o menu ja ajustou para 1440p).";
 /* ... PSSR runs */
-static const char *const MD_OUT_PSSR_HELP = "PSSR upscales to the game’s own output.\nShown only.";
+static const char *const MD_OUT_PSSR_HELP = "PSSR faz upscale para a saida do jogo.\nApenas exibicao.";
 
 /* what the pages are built from */
 struct md_state
@@ -907,8 +907,8 @@ static void md_render_classic(uint16_t *cv, const md_view &v)
     md_text(cv, MF_SUB, L + 2, MD_INSET + 136,
             v.page == 4   ? "UPSCALING"
             : v.page == 3 ? "YOUR XML PATCHES"
-            : v.page == 2 ? "GAME PATCHES"
-            : v.page == 1 ? "TUNING"
+            : v.page == 2 ? "PATCHES DO JOGO"
+            : v.page == 1 ? "AJUSTES"
                           : "FRAME GEN  ·  " MD_VERSION,
             MD_MAG, 7.f);
     const int sx = MD_W - MD_INSET - 150, sy = MD_INSET + 26;
@@ -1022,11 +1022,11 @@ static void md_render_classic(uint16_t *cv, const md_view &v)
     }
     const float yf = MD_H - MD_INSET - 62;
     const md_rgb FOOT = {125, 132, 163};
-    const float xl = L + md_text_w(MF_FOOT, "MENU BY", 4.f) + 18.f;
-    md_text(cv, MF_FOOT, L, yf, "MENU BY", FOOT, 4.f);
+    const float xl = L + md_text_w(MF_FOOT, "MENU POR", 4.f) + 18.f;
+    md_text(cv, MF_FOOT, L, yf, "MENU POR", FOOT, 4.f);
     md_image(cv, g_mf_xlogo, (int)(xl + 0.5f), (int)yf + 3, md_rgb{200, 206, 225}, 1.f);
     md_text(cv, MF_FOOT, xl + MF_XLOGO_BOX + 14, yf, "@SWORD_PDF", md_rgb{190, 196, 220}, 3.f);
-    const char *hint = v.page ? "○  BACK" : "○  CLOSE";
+    const char *hint = v.page ? "○  VOLTAR" : "○  FECHAR";
     const float hw_ = md_text_w(MF_FOOT, hint, 2.f) + 36.f;
     md_capsule(cv, MD_W - L - hw_ / 2.f + 6.f, yf + 14.f, hw_ / 2.f, 22.f, 22.f, FOOT, 0.f, 1.f, 0.f, 0.8f, 0.8f);
     md_text(cv, MF_FOOT, MD_W - L - hw_ + 24.f, yf, hint, md_rgb{160, 168, 196}, 2.f);

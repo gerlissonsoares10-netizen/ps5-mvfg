@@ -293,7 +293,7 @@ static mt_row mt_info(const md_item &it, int vi, char *caps, size_t cap, bool up
 }
 static const char *mt_page_caps(int page)
 {
-    return page == 4 ? "UPSCALING" : page == 3 ? "YOUR XML PATCHES" : page == 2 ? "GAME PATCHES" : page == 1 ? "TUNING" : nullptr;
+    return page == 4 ? "UPSCALING" : page == 3 ? "SEUS PATCHES XML" : page == 2 ? "PATCHES DO JOGO" : page == 1 ? "AJUSTES" : nullptr;
 }
 static const char *mt_page_mixed(int page)
 {
@@ -360,11 +360,11 @@ static float mt_fit_pill(const char *label, bool sel, int *lf, float pw, float m
 static void mt_footer(uint16_t *cv, const md_view &v, float yf, md_rgb foot, md_rgb name, md_rgb ring, md_rgb hintk,
                       md_rgb tri, bool capsule, md_rgb capk = MD_WHITE)
 {
-    const float L = MD_L, xl = L + md_text_w(MF_FOOT, "MENU BY", 4.f) + 18.f;
-    md_text(cv, MF_FOOT, L, yf, "MENU BY", foot, 4.f);
+    const float L = MD_L, xl = L + md_text_w(MF_FOOT, "MENU POR", 4.f) + 18.f;
+    md_text(cv, MF_FOOT, L, yf, "MENU POR", foot, 4.f);
     md_image(cv, g_mf_xlogo, (int)(xl + 0.5f), (int)yf + 3, name, 1.f);
     md_text(cv, MF_FOOT, xl + MF_XLOGO_BOX + 14, yf, "@SWORD_PDF", name, 3.f);
-    const char *hint = v.page ? "BACK" : "CLOSE";
+    const char *hint = v.page ? "VOLTAR" : "FECHAR";
     const float htw = md_text_w(MF_FOOT, hint, 3.f), hcw = htw + 68.f, hx0 = MD_W - L + 6.f - hcw, hcy = yf + 14.f;
     const char *style = MD_THEME_NAMES[v.theme >= 0 && v.theme < MD_THEMES ? v.theme : 0];
     const float sw = md_text_w(MF_FOOT, style, 3.f) + 62.f, sx1 = hx0 - 10.f;

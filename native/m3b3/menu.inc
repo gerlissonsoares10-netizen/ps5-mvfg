@@ -1829,7 +1829,7 @@ static void *menu_thread(void *arg)
             if (!t_start)
             {
                 t_start = tsc();
-                menu_note("FRAME GEN STARTING", "PLEASE WAIT", 45000);
+                menu_note("INICIANDO FRAME GEN", "AGUARDE", 45000);
             }
             /* the second reading with generated frames: the first one covers part of the start (35 / 101 at 40 / 120) */
             static uint32_t on_seq = 0;
@@ -1839,16 +1839,16 @@ static void *menu_thread(void *arg)
             {
                 char l2[40];
                 snprintf(l2, sizeof(l2), "%d REAL  %d TOTAL", (int)g_mstat_real, (int)g_mstat_real + (int)g_mstat_gen);
-                menu_note("FRAME GEN ON", l2, 10000);
+                menu_note("FRAME GEN ATIVO", l2, 10000);
                 said_on = 1;
             }
             const int ul = menu_ups_state();
             if (ul == 1 && ul_was != 1)
-                menu_note("APPLYING CHANGES", "A SHORT HITCH", 60000);
+                menu_note("APLICANDO MUDANCAS", "BREVE TRAVADA", 60000);
             else if (ul == 0 && ul_was == 1)
-                menu_note("RESOLUTION APPLIED", "", 3000);
+                menu_note("RESOLUCAO APLICADA", "", 3000);
             else if (ul == 2 && ul_was == 1)
-                menu_note("CHANGE NOT APPLIED", "RESTART THE GAME", 6000);
+                menu_note("MUDANCA NAO APLICADA", "REINICIE O JOGO", 6000);
             ul_was = ul;
         }
         fm_update(menu_hdr_now()); /* the FM radio mod's picture, converted when it changes (fmradio.inc) */
